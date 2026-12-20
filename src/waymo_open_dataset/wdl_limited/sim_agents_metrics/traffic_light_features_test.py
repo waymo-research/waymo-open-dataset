@@ -17,6 +17,54 @@ LaneType = map_pb2.LaneCenter.LaneType
 
 class TrafficLightFeaturesTest(tf.test.TestCase):
 
+  def test_nearest_lane_uses_distance_to_projected_point(self):
+    lanes = tf.constant([[
+        [[-3., 0., 0., 1.], [3., 0., 0., 1.]],
+        [[0., 3.5, 0., 1.], [6., 3.5, 0., 1.]],
+    ]])
+    indices = traffic_light_features._get_nearest_lane_segment_index(
+        xy=tf.constant([[-0.5, 0.], [0.5, 0.]]), lane_xyz_valid=lanes
+    )
+    self.assertAllEqual(indices, [[0, 0], [0, 0]])
+
+  def test_nearest_lane_ignores_segment_to_padding(self):
+    # The query lies on the line from the first lane's end to its padding.
+    lanes = tf.constant([[
+        [[3., 3., 0., 1.], [2., 2., 0., 1.], [0., 0., 0., 0.]],
+        [[0., 1.5, 0., 1.], [2., 1.5, 0., 1.], [4., 1.5, 0., 1.]],
+    ]])
+    indices = traffic_light_features._get_nearest_lane_segment_index(
+        xy=tf.constant([[1., 1.]]), lane_xyz_valid=lanes
+    )
+    self.assertAllEqual(indices, [[1, 0]])
+
+  def test_red_light_violation_uses_signal_on_traveled_lane(self):
+    point = map_pb2.MapPoint
+    lanes = [
+        [point(x=-3, y=0), point(x=3, y=0)],
+        [point(x=0, y=3.5), point(x=6, y=3.5)],
+    ]
+    state = map_pb2.TrafficSignalLaneState.State
+    for lane, y, color, expected in (
+        (1, 0., state.LANE_STATE_STOP, True),
+        (2, 3.5, state.LANE_STATE_STOP, False),
+        (1, 0., state.LANE_STATE_GO, False),
+    ):
+      with self.subTest(lane=lane, color=color):
+        signal = map_pb2.TrafficSignalLaneState(
+            lane=lane, state=color, stop_point=point(x=0, y=y)
+        )
+        result = traffic_light_features.compute_red_light_violation(
+            center_x=tf.constant([[-0.5, 0.5]]),
+            center_y=tf.constant([[0., 0.]]),
+            valid=tf.constant([[True, True]]),
+            evaluated_object_mask=tf.constant([True]),
+            lane_polylines=lanes,
+            lane_ids=[1, 2],
+            traffic_signals=[[signal], [signal]],
+        )
+        self.assertAllEqual(result, [[False, expected]])
+
   def test_red_light_violation_is_correct_on_synthetic_data(self):
     scenario = test_utils.get_womd_test_scenario()
     trajectories = trajectory_utils.ObjectTrajectories.from_scenario(scenario)
