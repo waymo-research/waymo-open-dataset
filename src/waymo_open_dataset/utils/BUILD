@@ -259,6 +259,16 @@ py_test(
 )
 
 py_test(
+    name = "frame_utils_test",
+    srcs = ["frame_utils_test.py"],
+    deps = [
+        requirement('tensorflow'),
+        ":frame_utils",
+        "//waymo_open_dataset:dataset_proto_py_pb2",
+    ],
+)
+
+py_test(
     name = "occupancy_flow_data_test",
     srcs = ["occupancy_flow_data_test.py"],
     deps = [
