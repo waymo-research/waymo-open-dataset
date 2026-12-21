@@ -57,7 +57,7 @@ def parse_range_image_and_camera_projection(
       range_image_str_tensor = tf.io.decode_compressed(
           laser.ri_return1.range_image_compressed, 'ZLIB')
       ri = dataset_pb2.MatrixFloat()
-      ri.ParseFromString(bytearray(range_image_str_tensor.numpy()))
+      ri.ParseFromString(range_image_str_tensor.numpy())
       range_images[laser.name] = [ri]
 
       if laser.name == dataset_pb2.LaserName.TOP:
@@ -65,38 +65,38 @@ def parse_range_image_and_camera_projection(
             laser.ri_return1.range_image_pose_compressed, 'ZLIB')
         range_image_top_pose = dataset_pb2.MatrixFloat()
         range_image_top_pose.ParseFromString(
-            bytearray(range_image_top_pose_str_tensor.numpy()))
+            range_image_top_pose_str_tensor.numpy())
 
       camera_projection_str_tensor = tf.io.decode_compressed(
           laser.ri_return1.camera_projection_compressed, 'ZLIB')
       cp = dataset_pb2.MatrixInt32()
-      cp.ParseFromString(bytearray(camera_projection_str_tensor.numpy()))
+      cp.ParseFromString(camera_projection_str_tensor.numpy())
       camera_projections[laser.name] = [cp]
 
       if len(laser.ri_return1.segmentation_label_compressed) > 0:  # pylint: disable=g-explicit-length-test
         seg_label_str_tensor = tf.io.decode_compressed(
             laser.ri_return1.segmentation_label_compressed, 'ZLIB')
         seg_label = dataset_pb2.MatrixInt32()
-        seg_label.ParseFromString(bytearray(seg_label_str_tensor.numpy()))
+        seg_label.ParseFromString(seg_label_str_tensor.numpy())
         seg_labels[laser.name] = [seg_label]
     if len(laser.ri_return2.range_image_compressed) > 0:  # pylint: disable=g-explicit-length-test
       range_image_str_tensor = tf.io.decode_compressed(
           laser.ri_return2.range_image_compressed, 'ZLIB')
       ri = dataset_pb2.MatrixFloat()
-      ri.ParseFromString(bytearray(range_image_str_tensor.numpy()))
+      ri.ParseFromString(range_image_str_tensor.numpy())
       range_images[laser.name].append(ri)
 
       camera_projection_str_tensor = tf.io.decode_compressed(
           laser.ri_return2.camera_projection_compressed, 'ZLIB')
       cp = dataset_pb2.MatrixInt32()
-      cp.ParseFromString(bytearray(camera_projection_str_tensor.numpy()))
+      cp.ParseFromString(camera_projection_str_tensor.numpy())
       camera_projections[laser.name].append(cp)
 
       if len(laser.ri_return2.segmentation_label_compressed) > 0:  # pylint: disable=g-explicit-length-test
         seg_label_str_tensor = tf.io.decode_compressed(
             laser.ri_return2.segmentation_label_compressed, 'ZLIB')
         seg_label = dataset_pb2.MatrixInt32()
-        seg_label.ParseFromString(bytearray(seg_label_str_tensor.numpy()))
+        seg_label.ParseFromString(seg_label_str_tensor.numpy())
         seg_labels[laser.name].append(seg_label)
   return range_images, camera_projections, seg_labels, range_image_top_pose
 
